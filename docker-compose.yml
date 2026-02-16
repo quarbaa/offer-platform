@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: offer_platform_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: offers
+      MYSQL_USER: offers
+      MYSQL_PASSWORD: offers
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  backend:
+    build: 
+      context: ./backend
+    container_name: offer_platform_backend
+    environment:
+      MYSQL_HOST: db
+      MYSQL_PORT: 3306
+      MYSQL_USER: offers
+      MYSQL_PASSWORD: offers
+      MYSQL_DB: offers
+      PROJECT_NAME: "Offer Platform"
+      BACKEND_CORS_ORIGINS: '["http://localhost:5173", "http://localhost:8000", "http://localhost"]'
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: offer_platform_frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
